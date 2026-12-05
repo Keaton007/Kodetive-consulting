@@ -9,6 +9,7 @@
 @font-face{font-family:'JetBrains Mono';font-style:normal;font-display:swap;font-weight:500;src:url('/fonts/jetbrains-mono-latin-500-normal.woff2') format('woff2')}
 
 :root{
+  --gold:#E8B45C; --gold-hot:#FFD48A; --ivory:#F6EFE3;
   --ground:#07040F; --deep:#0B0618; --veil:#05030A;
   --fg:#EEE8F8; --muted:#9C95B4; --rule:rgba(238,232,248,.12); --rule-soft:rgba(238,232,248,.07);
   --violet:#B44BFF; --violet-hot:#D27BFF; --blue:#3D8BFF; --pink:#E36BFF;
@@ -41,20 +42,33 @@ p{margin:0;text-wrap:pretty}
 /* layer 0: the hole */
 .hole{position:absolute;inset:0;z-index:1;will-change:transform,opacity}
 .hole canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.hole.nogl{background:radial-gradient(ellipse 60% 28% at 50% 56%, #D27BFF 0, #B44BFF 18%, #3A1470 45%, transparent 70%)}
+.hole.nogl{background:radial-gradient(circle at 67% 46%, #000 0, #000 13%, #FFD48A 14.5%, #E8902C 18%, #6A2A0C 30%, transparent 55%)}
 .hole.nogl canvas{display:none}
 .veil{position:absolute;inset:-40%;z-index:2;pointer-events:none;opacity:0;background:radial-gradient(circle at var(--hx,50%) var(--hy,50%), transparent 0, transparent 18%, var(--veil) 46%)}
-.hero-copy{position:absolute;inset:0;z-index:3;display:grid;place-items:center;padding:0 var(--gutter);text-align:center;will-change:transform,opacity}
-.hero-copy .in{display:grid;justify-items:center;gap:clamp(16px,2.6vh,24px);max-width:980px;transform:translateY(4vh)}
-.hero-copy h1{font-size:clamp(42px,6.8vw,96px);max-width:15ch;text-shadow:0 2px 40px rgba(5,3,10,.8)}
-.hero-copy p{font-size:clamp(16px,1.4vw,19px);color:var(--fg);opacity:.82;max-width:50ch;text-shadow:0 1px 20px rgba(5,3,10,.9)}
+/* hero copy sits in the open space left of the hole (below it on tall screens) */
+.hero-copy{position:absolute;inset:0;z-index:3;display:grid;align-items:center;justify-items:start;padding:0 var(--gutter);text-align:left;will-change:transform,opacity}
+.hero-copy::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(5,3,10,.72) 0%,rgba(5,3,10,.45) 30%,transparent 58%)}
+.hero-copy .in{position:relative;display:grid;justify-items:start;gap:clamp(14px,2.4vh,22px);max-width:min(44vw,640px);transform:translateY(2vh)}
+.hero-copy .mono{color:var(--gold)}
+.hero-copy h1{font-size:clamp(42px,5.4vw,90px);max-width:12ch;color:var(--ivory);text-shadow:0 2px 40px rgba(5,3,10,.8)}
+.hero-copy p{font-size:clamp(16px,1.25vw,19px);color:var(--ivory);opacity:.8;max-width:44ch;text-shadow:0 1px 20px rgba(5,3,10,.9)}
+.hero-copy .facts{justify-content:flex-start}
+.hero-copy .facts b{color:var(--gold)}
+@media (max-aspect-ratio:23/20){
+  .hero-copy{align-items:end;padding-bottom:max(72px,9vh)}
+  .hero-copy::before{background:linear-gradient(0deg,rgba(5,3,10,.9) 0%,rgba(5,3,10,.72) 42%,rgba(5,3,10,.3) 58%,transparent 70%)}
+  .hero-copy .mono{text-shadow:0 1px 14px rgba(5,3,10,.95)}
+  .hero-copy .in{max-width:640px;transform:none}
+  .hero-copy h1{font-size:clamp(38px,9.5vw,72px)}
+  .hole.nogl{background:radial-gradient(circle at 56% 25%, #000 0, #000 11%, #FFD48A 12.5%, #E8902C 16%, #6A2A0C 27%, transparent 50%)}
+}
 .ctas{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:6px}
 .btn{display:inline-flex;align-items:center;gap:10px;padding:14px 24px;border-radius:4px;font-weight:600;font-size:15px;line-height:1;background:var(--violet);color:var(--ground);transition:background var(--dur-fast),transform var(--dur-base) var(--ease-enter)}
 .btn:hover{background:var(--violet-hot)} .btn:active{transform:translateY(1px)}
 .ghost{display:inline-flex;align-items:center;gap:10px;padding:13px 22px;border-radius:4px;font-size:15px;line-height:1;border:1px solid var(--rule);background:rgba(7,4,15,.35);backdrop-filter:blur(8px);transition:border-color var(--dur-fast),background var(--dur-fast)}
 .ghost:hover{border-color:var(--violet-hot);background:rgba(180,75,255,.10)}
 .scrollcue{position:absolute;left:0;right:0;bottom:22px;z-index:3;display:flex;justify-content:center;align-items:center;gap:10px}
-.scrollcue i{display:block;width:1px;height:36px;background:linear-gradient(var(--violet-hot),transparent);animation:cue 1.8s var(--ease-move) infinite}
+.scrollcue i{display:block;width:1px;height:36px;background:linear-gradient(var(--gold),transparent);animation:cue 1.8s var(--ease-move) infinite}
 @keyframes cue{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
 
 /* layer 1: the galaxy */

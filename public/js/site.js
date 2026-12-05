@@ -15,7 +15,7 @@ var SPACE=(function(){
   ].join('\n');
 
   /* ---- black hole: ray-marched Schwarzschild lensing, thin accretion disc, dust halo ---- */
-  var BH_FS=['precision highp float;varying vec2 v;uniform vec2 uRes,uC;uniform float uT,uDive,uYaw;',NOISE,
+  var BH_FS=['precision highp float;varying vec2 v;uniform vec2 uRes,uC;uniform float uT,uDive,uYaw,uDist,uRoll;',NOISE,
     '#define TAU 6.28318530718',
     '/* fbm sampled around a circle without a wrap seam: blend the two branches of the angle */',
     'float pfbm(float x,float ang,float k){float a=mod(ang,TAU);float f=a/TAU;return mix(fbm(vec2(x,a*k)),fbm(vec2(x,(a-TAU)*k)),f);}',
@@ -23,16 +23,16 @@ var SPACE=(function(){
     '  float w=smoothstep(2.3,3.1,r)*(1.-smoothstep(6.5,9.5,r));',
     '  float shear=ang-t*1.6/pow(r,1.5);',
     '  float n=pfbm(r*1.76+t*.03,shear,2.2);',
-    '  float streak=pow(pfbm(r*4.5,shear,.9),1.5);',
-    '  float d=w*(0.18+1.25*n*n+0.75*streak);',
+    '  float streak=pow(pfbm(r*9.,shear,.45),1.6);float fine=pow(pfbm(r*22.,shear,.3),2.);',
+    '  float d=w*(0.06+1.15*n*n+1.1*streak+.6*fine);',
     '  float heat=smoothstep(7.5,2.6,r);',
-    '  vec3 outer=vec3(.30,.10,.62),mid=vec3(.74,.30,1.0),hot=vec3(.98,.86,1.0);',
+    '  vec3 outer=vec3(.42,.12,.03),mid=vec3(1.0,.46,.10),hot=vec3(1.0,.90,.72);',
     '  vec3 c=mix(outer,mid,smoothstep(.1,.7,heat));c=mix(c,hot,pow(heat,4.)*.6);',
     '  return c*d*(0.5+1.5*heat*heat);}',
     'vec3 halo(float r,float ang,float t){',
     '  float w=smoothstep(4.,8.,r)*(1.-smoothstep(11.,19.,r));',
     '  float n=pfbm(r*.55+t*.01,ang-t*.05,1.4);n=smoothstep(.35,.85,n);',
-    '  return vec3(.28,.10,.55)*w*n*.35;}',
+    '  return vec3(.55,.20,.05)*w*n*.30;}',
     '/* the dust: a flared cloud slab around the disc plane, sampled along the ray */',
     'float dustH(float r){return .14+.065*max(0.,r-2.6);}',
     'float dust(vec3 p,float r,float t){',
@@ -44,18 +44,18 @@ var SPACE=(function(){
     '  float prof=1.-smoothstep(0.,H,ay);prof*=prof;',
     '  float k=n*.72+m*.3+d2*.16;float dens=smoothstep(.44,.86,k)*prof*w;dens*=.2+1.4*smoothstep(.55,1.,k);dens*=1.-.55*smoothstep(.58,.8,noise(vec2(r*6.+t*.03,shear*4.)));',
     '  return dens;}',
-    'vec3 dustCol(float r){float heat=smoothstep(9.,3.,r);vec3 outer=vec3(.34,.10,.70),mid=vec3(.80,.32,1.0),hot=vec3(.96,.72,1.0);vec3 c=mix(outer,mid,smoothstep(.05,.65,heat));return mix(c,hot,pow(heat,3.)*.5)*(.55+1.6*heat*heat);}',
+    'vec3 dustCol(float r){float heat=smoothstep(9.,3.,r);vec3 outer=vec3(.40,.11,.03),mid=vec3(1.0,.44,.10),hot=vec3(1.0,.84,.60);vec3 c=mix(outer,mid,smoothstep(.05,.65,heat));return mix(c,hot,pow(heat,3.)*.5)*(.55+1.6*heat*heat);}',
     'vec3 sky(vec3 d){',
     '  vec2 s=d.xy/(1.2+d.z);',
-    '  vec3 col=vec3(.016,.008,.034)+vec3(.05,.02,.10)*fbm(s*3.+2.)*.6;',
+    '  vec3 col=vec3(.016,.008,.030)+vec3(.05,.02,.08)*fbm(s*3.+2.)*.6;',
     '  vec2 g=s*260.;vec2 c=floor(g),f=fract(g);float h=hash(c);',
     '  vec2 jit=vec2(hash(c+7.),hash(c+13.));float dd=length(f-jit);',
     '  float st=step(.975,h)*smoothstep(.10,0.,dd)*(0.4+1.2*hash(c+3.));',
-    '  col+=vec3(.85,.80,1.0)*st;',
+    '  col+=vec3(1.0,.94,.88)*st;',
     '  return col;}',
     'void main(){',
-    '  vec2 s=(v-uC)*vec2(uRes.x/uRes.y,1.)*2.;',
-    '  float D=mix(14.5,3.6,pow(uDive,1.15));float el=mix(.14,.22,uDive);',
+    '  vec2 s=(v-uC)*vec2(uRes.x/uRes.y,1.)*2.;float cr=cos(uRoll),sr=sin(uRoll);s=vec2(cr*s.x-sr*s.y,sr*s.x+cr*s.y);',
+    '  float D=mix(uDist,3.6,pow(uDive,1.15));float el=mix(.10,.22,uDive);',
     '  vec3 cam=D*vec3(sin(uYaw)*cos(el),sin(el),-cos(uYaw)*cos(el));',
     '  vec3 f=normalize(-cam),r=normalize(cross(vec3(0.,1.,0.),f)),u=cross(f,r);',
     '  float fov=mix(.62,.85,uDive);',
@@ -83,11 +83,12 @@ var SPACE=(function(){
     '      }}',
     '    p=np;vel=nv;',
     '    if(tr<.02)break;}',
-    '  if(!fell&&tr>.02){col+=tr*sky(normalize(vel));}',
-    '  float ring=exp(-pow((minR-1.55)*3.2,2.))*.55;col+=vec3(.75,.35,1.0)*ring*(fell?0.:tr);',
-    '  col+=vec3(.6,.25,.95)*exp(-max(0.,minR-1.5)*2.2)*.35*(fell?0.:tr);',
-    '  col+=vec3(.55,.22,.9)*exp(-length(s*vec2(1.,2.4))*1.6)*.22*(1.-uDive*.5);',
-    '  col=1.-exp(-col*1.15);',
+    '  float eg=smoothstep(2.57,2.64,sqrt(h2));',
+    '  if(!fell&&tr>.02){col+=tr*eg*sky(normalize(vel));}',
+    '  float ring=exp(-pow((max(minR,1.)-1.53)*4.,2.));col+=vec3(1.0,.72,.38)*ring*1.1*tr*eg;',
+    '  col+=vec3(1.0,.50,.14)*exp(-max(0.,minR-1.5)*1.8)*.5*tr*eg;',
+    '  col+=vec3(.75,.30,.08)*exp(-length(s*vec2(1.,2.2))*1.3)*.20*(1.-uDive*.5)*eg;',
+    '  col=1.-exp(-col*1.25);',
     '  col+=(hash(v*uRes+fract(uT)*3.)-.5)/255.*2.;',
     '  gl_FragColor=vec4(col,1.);}'].join('\n');
 
@@ -414,22 +415,28 @@ var SPACE=(function(){
 
   /* ---------- the hole: ray-marched, resolution independent ---------- */
   var hole=document.getElementById('hole'),bh=document.getElementById('bh'),veil=document.getElementById('veil'),heroCopy=document.getElementById('heroCopy'),cue=document.getElementById('cue'),space=document.getElementById('space');
-  var HX=0.5,HY=0.56;  /* hole centre on screen (fractions, y from top) */
+  /* hole centre on screen (fractions, y from top). Wide screens: big and off to the right with the copy
+     on the left. Tall screens: higher up with the copy underneath. It drifts to the middle during the dive. */
+  var HX=0.5,HY=0.56,HX0=0.5,HY0=0.56,HDIST=8.,HROLL=-.16;
+  function holeLayout(){var a=vw/vh;if(a>=1.15){HX0=a>1.9?.7:.67;HY0=.46;HDIST=7.8;HROLL=-.17;}
+    else if(a>=.8){HX0=.6;HY0=.38;HDIST=10.;HROLL=-.14;}else{HX0=.56;HY0=.25;HDIST=15.5;HROLL=-.12;}HX=HX0;HY=HY0;}
+  function holeAt(dive){var e=dive*dive*(3-2*dive);HX=HX0+(.5-HX0)*e;HY=HY0+(.5-HY0)*e;var hs=holeScreen();
+    hole.style.transformOrigin=hs[0]+'px '+hs[1]+'px';veil.style.setProperty('--hx',(HX*100)+'%');veil.style.setProperty('--hy',(HY*100)+'%');}
   var gl=null,pr=null,uni={},discT=0;
   function holeScreen(){return [HX*vw,HY*vh];}
   function initHole(){
     gl=bh.getContext('webgl',{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'high-performance',preserveDrawingBuffer:reduced});
     if(!gl){hole.classList.add('nogl');return;}
     try{pr=SPACE.program(gl,SPACE.BH_FS);}catch(e){hole.classList.add('nogl');gl=null;return;}
-    ['uRes','uC','uT','uDive','uYaw'].forEach(function(n){uni[n]=gl.getUniformLocation(pr,n);});
+    ['uRes','uC','uT','uDive','uYaw','uDist','uRoll'].forEach(function(n){uni[n]=gl.getUniformLocation(pr,n);});
   }
   initHole();
   function drawHole(t,dive){
     gl.useProgram(pr);gl.uniform2f(uni.uRes,bh.width,bh.height);gl.uniform2f(uni.uC,HX,1-HY);
-    gl.uniform1f(uni.uT,discT);gl.uniform1f(uni.uDive,dive);gl.uniform1f(uni.uYaw,Math.sin(t*.06)*.05);
+    gl.uniform1f(uni.uT,discT);gl.uniform1f(uni.uDive,dive);gl.uniform1f(uni.uYaw,Math.sin(t*.06)*.05);gl.uniform1f(uni.uDist,HDIST);gl.uniform1f(uni.uRoll,HROLL*(1-dive));
     gl.drawArrays(gl.TRIANGLES,0,3);
   }
-  function sizeHole(){var d=Math.min(1.25,devicePixelRatio||1);bh.width=Math.floor(vw*d);bh.height=Math.floor(vh*d);if(gl)gl.viewport(0,0,bh.width,bh.height);var hs=holeScreen();hole.style.transformOrigin=hs[0]+'px '+hs[1]+'px';veil.style.setProperty('--hx',(hs[0]/vw*100)+'%');veil.style.setProperty('--hy',(hs[1]/vh*100)+'%');if(reduced&&gl){discT=6;drawHole(0,0);}}
+  function sizeHole(){holeLayout();var d=Math.min(1.25,devicePixelRatio||1);bh.width=Math.floor(vw*d);bh.height=Math.floor(vh*d);if(gl)gl.viewport(0,0,bh.width,bh.height);var hs=holeScreen();hole.style.transformOrigin=hs[0]+'px '+hs[1]+'px';veil.style.setProperty('--hx',(hs[0]/vw*100)+'%');veil.style.setProperty('--hy',(hs[1]/vh*100)+'%');if(reduced&&gl){discT=6;drawHole(0,0);}}
   sizeHole();
 
   /* ---------- smoke over everything: a real fluid solver ---------- */
@@ -531,7 +538,7 @@ var SPACE=(function(){
     if(!reduced){
       /* hero: hold 0..1, dive 1..2.2 */
       var dive=cl((Sv-1)/1.2), holdP=cl(Sv);
-      var scale=1+ei(dive)*1.6;
+      var scale=1+ei(dive)*1.6;holeAt(dive);
       hole.style.transform='scale('+scale.toFixed(4)+')';
       hole.style.opacity=(1-cl((dive-.86)/.14)).toFixed(3);
       veil.style.opacity=Math.pow(dive,.7).toFixed(3);
